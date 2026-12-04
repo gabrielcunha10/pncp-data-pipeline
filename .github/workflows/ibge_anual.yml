@@ -33,6 +33,9 @@ jobs:
 
       - name: Inicializar Servidor Local do Prefect
         run: |
+          export OTEL_SDK_DISABLED=true
+          echo "OTEL_SDK_DISABLED=true" >> $GITHUB_ENV
+          python -c "import prefect, fastapi, opentelemetry._logs as l, inspect; print('Versions:', prefect.__version__, fastapi.__version__, inspect.signature(l.get_logger))"
           prefect server database reset -y
           nohup prefect server start --host 127.0.0.1 --port 4200 > /tmp/prefect-server.log 2>&1 &
           for i in $(seq 1 30); do
