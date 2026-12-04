@@ -31,6 +31,23 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Inicializar Servidor Local do Prefect
+        run: |
+          prefect server database reset -y
+          nohup prefect server start --host 127.0.0.1 --port 4200 > /tmp/prefect-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4200/api/health > /dev/null 2>&1; then
+              echo "Prefect server pronto."
+              break
+            fi
+            sleep 2
+          done
+          if ! curl -fsS http://127.0.0.1:4200/api/health > /dev/null 2>&1; then
+            cat /tmp/prefect-server.log
+            exit 1
+          fi
+          echo "PREFECT_API_URL=http://127.0.0.1:4200/api" >> $GITHUB_ENV
+
       - name: 1. Consultar API SIDRA do IBGE via Prefect (atualizar_ibge.py)
         run: |
           python atualizar_ibge.py
